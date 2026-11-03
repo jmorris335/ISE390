@@ -1824,73 +1824,7 @@
         normSvg.appendChild(shadePath);
       }
 
-      // 3. Tail Area Shading (Muted color to make alpha tails visually clear)
-      if (state.tailType === 'two') {
-        // Left tail
-        if (-critVal > xMin) {
-          let leftTailD = `M ${xScale(xMin)} ${yScale(0)}`;
-          const sub = Math.max(10, Math.floor(curveSteps * (-critVal - xMin) / (xMax - xMin)));
-          for (let i = 0; i <= sub; i++) {
-            const xv = xMin + (-critVal - xMin) * (i / sub);
-            leftTailD += ` L ${xScale(xv)} ${yScale(pdfFunc(xv))}`;
-          }
-          leftTailD += ` L ${xScale(-critVal)} ${yScale(0)} Z`;
-
-          const pLeft = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          pLeft.setAttribute('d', leftTailD);
-          pLeft.setAttribute('fill', 'rgba(217, 119, 6, 0.20)');
-          normSvg.appendChild(pLeft);
-        }
-        // Right tail
-        if (critVal < xMax) {
-          let rightTailD = `M ${xScale(critVal)} ${yScale(0)}`;
-          const sub = Math.max(10, Math.floor(curveSteps * (xMax - critVal) / (xMax - xMin)));
-          for (let i = 0; i <= sub; i++) {
-            const xv = critVal + (xMax - critVal) * (i / sub);
-            rightTailD += ` L ${xScale(xv)} ${yScale(pdfFunc(xv))}`;
-          }
-          rightTailD += ` L ${xScale(xMax)} ${yScale(0)} Z`;
-
-          const pRight = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          pRight.setAttribute('d', rightTailD);
-          pRight.setAttribute('fill', 'rgba(217, 119, 6, 0.20)');
-          normSvg.appendChild(pRight);
-        }
-      } else if (state.tailType === 'left') {
-        // Tail is below -critVal
-        if (-critVal > xMin) {
-          let leftTailD = `M ${xScale(xMin)} ${yScale(0)}`;
-          const sub = Math.max(10, Math.floor(curveSteps * (-critVal - xMin) / (xMax - xMin)));
-          for (let i = 0; i <= sub; i++) {
-            const xv = xMin + (-critVal - xMin) * (i / sub);
-            leftTailD += ` L ${xScale(xv)} ${yScale(pdfFunc(xv))}`;
-          }
-          leftTailD += ` L ${xScale(-critVal)} ${yScale(0)} Z`;
-
-          const pLeft = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          pLeft.setAttribute('d', leftTailD);
-          pLeft.setAttribute('fill', 'rgba(124, 58, 237, 0.24)');
-          normSvg.appendChild(pLeft);
-        }
-      } else if (state.tailType === 'right') {
-        // Tail is above +critVal
-        if (critVal < xMax) {
-          let rightTailD = `M ${xScale(critVal)} ${yScale(0)}`;
-          const sub = Math.max(10, Math.floor(curveSteps * (xMax - critVal) / (xMax - xMin)));
-          for (let i = 0; i <= sub; i++) {
-            const xv = critVal + (xMax - critVal) * (i / sub);
-            rightTailD += ` L ${xScale(xv)} ${yScale(pdfFunc(xv))}`;
-          }
-          rightTailD += ` L ${xScale(xMax)} ${yScale(0)} Z`;
-
-          const pRight = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          pRight.setAttribute('d', rightTailD);
-          pRight.setAttribute('fill', 'rgba(217, 119, 6, 0.24)');
-          normSvg.appendChild(pRight);
-        }
-      }
-
-      // 4. Density Curve Path
+      // 3. Density Curve Path
       let curvePathD = '';
       for (let i = 0; i <= curveSteps; i++) {
         const xVal = xMin + (xMax - xMin) * (i / curveSteps);
@@ -1927,7 +1861,7 @@
         const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         circle.setAttribute('cx', lineX);
         circle.setAttribute('cy', topY);
-        circle.setAttribute('r', '3.5');
+        circle.setAttribute('r', '4');
         circle.setAttribute('fill', color);
         circle.setAttribute('stroke', '#ffffff');
         circle.setAttribute('stroke-width', '1.5');
@@ -1935,10 +1869,10 @@
 
         const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         text.setAttribute('x', lineX);
-        text.setAttribute('y', Math.max(padTop + 14, topY - 8));
+        text.setAttribute('y', Math.max(padTop + 14, topY - 14));
         text.setAttribute('text-anchor', 'middle');
-        text.setAttribute('font-size', '10.5');
-        text.setAttribute('font-weight', '600');
+        text.setAttribute('font-size', '11');
+        text.setAttribute('font-weight', '700');
         text.setAttribute('font-family', 'var(--font-mono)');
         text.setAttribute('fill', color);
         text.textContent = labelText;
@@ -1950,38 +1884,40 @@
         drawCritMarker(-critVal, `-${statLabel}* = -${critVal.toFixed(3)}`, '#2563eb');
         drawCritMarker(critVal, `+${statLabel}* = +${critVal.toFixed(3)}`, '#2563eb');
       } else if (state.tailType === 'left') {
-        drawCritMarker(-critVal, `-${statLabel}* = -${critVal.toFixed(3)}`, '#7c3aed');
+        drawCritMarker(-critVal, `-${statLabel}* = -${critVal.toFixed(3)}`, '#2563eb');
       } else if (state.tailType === 'right') {
-        drawCritMarker(critVal, `+${statLabel}* = +${critVal.toFixed(3)}`, '#d97706');
+        drawCritMarker(critVal, `+${statLabel}* = +${critVal.toFixed(3)}`, '#2563eb');
       }
 
-      // 5. Horizontal CI Interval Range Bar with Short Leaders
-      // Requirement: "The CI interval range is shown as a horizontal bar with short leaders just above the x-axis and superimposed on top of the plot."
+      // 4. Horizontal CI Interval Range Bar with Short Leaders (Bolder and Blue)
       const barY = padTop + plotH - 22; // Just above x-axis
-      const leaderHeight = 12;          // Short vertical leader lines (ticks)
+      const leaderHeight = 14;          // Short vertical leader lines (ticks)
 
       const barX1 = xScale(boundLow);
       const barX2 = xScale(boundHigh);
+      const ciBlue = '#2563eb';
 
-      // Horizontal bar
+      // Horizontal bar - bolder and blue
       const ciBar = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       ciBar.setAttribute('x1', barX1);
       ciBar.setAttribute('y1', barY);
       ciBar.setAttribute('x2', barX2);
       ciBar.setAttribute('y2', barY);
-      ciBar.setAttribute('stroke', '#0f172a');
-      ciBar.setAttribute('stroke-width', '2.5');
+      ciBar.setAttribute('stroke', ciBlue);
+      ciBar.setAttribute('stroke-width', '4');
+      ciBar.setAttribute('stroke-linecap', 'round');
       normSvg.appendChild(ciBar);
 
-      // Leaders at bounds
+      // Leaders at bounds - bolder and blue
       if (state.tailType === 'two' || state.tailType === 'left') {
         const leftLeader = document.createElementNS('http://www.w3.org/2000/svg', 'line');
         leftLeader.setAttribute('x1', barX1);
         leftLeader.setAttribute('y1', barY - leaderHeight / 2);
         leftLeader.setAttribute('x2', barX1);
         leftLeader.setAttribute('y2', barY + leaderHeight / 2);
-        leftLeader.setAttribute('stroke', '#0f172a');
-        leftLeader.setAttribute('stroke-width', '2.5');
+        leftLeader.setAttribute('stroke', ciBlue);
+        leftLeader.setAttribute('stroke-width', '3.5');
+        leftLeader.setAttribute('stroke-linecap', 'round');
         normSvg.appendChild(leftLeader);
       }
 
@@ -1991,40 +1927,43 @@
         rightLeader.setAttribute('y1', barY - leaderHeight / 2);
         rightLeader.setAttribute('x2', barX2);
         rightLeader.setAttribute('y2', barY + leaderHeight / 2);
-        rightLeader.setAttribute('stroke', '#0f172a');
-        rightLeader.setAttribute('stroke-width', '2.5');
+        rightLeader.setAttribute('stroke', ciBlue);
+        rightLeader.setAttribute('stroke-width', '3.5');
+        rightLeader.setAttribute('stroke-linecap', 'round');
         normSvg.appendChild(rightLeader);
       }
 
       // One-sided arrow markers if unbounded on an edge
       if (state.tailType === 'left') {
-        // Arrow pointing right
         const arrowR = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        arrowR.setAttribute('d', `M ${barX2 - 6} ${barY - 4} L ${barX2} ${barY} L ${barX2 - 6} ${barY + 4}`);
+        arrowR.setAttribute('d', `M ${barX2 - 8} ${barY - 5} L ${barX2} ${barY} L ${barX2 - 8} ${barY + 5}`);
         arrowR.setAttribute('fill', 'none');
-        arrowR.setAttribute('stroke', '#0f172a');
-        arrowR.setAttribute('stroke-width', '2');
+        arrowR.setAttribute('stroke', ciBlue);
+        arrowR.setAttribute('stroke-width', '3');
+        arrowR.setAttribute('stroke-linecap', 'round');
+        arrowR.setAttribute('stroke-linejoin', 'round');
         normSvg.appendChild(arrowR);
       } else if (state.tailType === 'right') {
-        // Arrow pointing left
         const arrowL = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        arrowL.setAttribute('d', `M ${barX1 + 6} ${barY - 4} L ${barX1} ${barY} L ${barX1 + 6} ${barY + 4}`);
+        arrowL.setAttribute('d', `M ${barX1 + 8} ${barY - 5} L ${barX1} ${barY} L ${barX1 + 8} ${barY + 5}`);
         arrowL.setAttribute('fill', 'none');
-        arrowL.setAttribute('stroke', '#0f172a');
-        arrowL.setAttribute('stroke-width', '2');
+        arrowL.setAttribute('stroke', ciBlue);
+        arrowL.setAttribute('stroke-width', '3');
+        arrowL.setAttribute('stroke-linecap', 'round');
+        arrowL.setAttribute('stroke-linejoin', 'round');
         normSvg.appendChild(arrowL);
       }
 
-      // Label on the bar
+      // Label on the bar - bolder and blue
       const barLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
       const barMidX = (barX1 + barX2) / 2;
       barLabel.setAttribute('x', barMidX);
-      barLabel.setAttribute('y', barY - 6);
+      barLabel.setAttribute('y', barY - 8);
       barLabel.setAttribute('text-anchor', 'middle');
-      barLabel.setAttribute('font-size', '10');
+      barLabel.setAttribute('font-size', '10.5');
       barLabel.setAttribute('font-weight', '700');
       barLabel.setAttribute('font-family', 'var(--font-mono)');
-      barLabel.setAttribute('fill', '#0f172a');
+      barLabel.setAttribute('fill', '#1d4ed8');
       barLabel.textContent = `${state.confidencePercent.toFixed(1)}% CI Range`;
       normSvg.appendChild(barLabel);
 
