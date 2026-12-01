@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hypothesis Testing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #dbeafe;
+      --curve: #eab308;
+      --curve-dark: #a16207;
+      --curve-light: #fef9c3;
+      --red: #dc2626;
+      --red-light: #fee2e2;
+      --green: #059669;
+      --green-light: #d1fae5;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: 36px 20px 80px;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: -12px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+
+    .back-link:hover {
+      color: var(--text);
+    }
+
+    header {
+      margin-bottom: -8px;
+    }
+
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 600;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+
+    /* Plot */
+    .plot-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    svg.chart-svg {
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      display: block;
+    }
+
+    /* Tail toggles */
+    .toggle-bar {
+      display: flex;
+      justify-content: center;
+    }
+
+    .toggles {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 4px 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      color: var(--text);
+      background: #f1f5f9;
+    }
+
+    .toggle-btn.active {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-color: #bfdbfe;
+      font-weight: 600;
+    }
+
+    .toggle-btn svg {
+      width: 26px;
+      height: 14px;
+      display: block;
+    }
+
+    /* Sliders */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 28px;
+    }
+
+    @media (max-width: 640px) {
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-label {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slider-input {
+      flex: 1;
+      min-width: 0;
+      height: 7px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.1s, background-color 0.15s;
+    }
+
+    .slider-input::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: var(--primary-dark);
+    }
+
+    .slider-input::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .num-input {
+      width: 80px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      color: #0f172a;
+      background: #ffffff;
+      text-align: right;
+    }
+
+    .num-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+
+    /* Result boxes */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      text-align: center;
+      background: #fafbfc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-title {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      text-align: center;
+      font-size: 0.76rem;
+      line-height: 1.15;
+    }
+
+    .frac .num {
+      border-bottom: 1px solid #94a3b8;
+      padding: 0 2px 1px;
+    }
+
+    .frac .den {
+      padding-top: 1px;
+    }
+
+    /* Value row: pinned to the bottom of every box so all values line up */
+    .stat-cols {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .stat-cols.two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .stat-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .col-label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      line-height: 1.2;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--primary);
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .stat-val.h1 {
+      color: var(--curve-dark);
+    }
+
+    /* Decision */
+    .decision {
+      border-radius: 6px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .decision.reject {
+      background: var(--red-light);
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .decision.fail {
+      background: var(--green-light);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .decision-text {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .decision-rule {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="nav-bar">
+      <a href="../index.html" class="back-link">&larr; Back to Visualizations</a>
+    </div>
+
+    <header>
+      <h1>Hypothesis Testing</h1>
+    </header>
+
+    <!-- Plot + tail toggles -->
+    <div class="plot-wrapper">
+      <svg id="plotSvg" class="chart-svg" viewBox="0 0 620 320"></svg>
+      <div class="toggle-bar">
+        <div class="toggles" role="group" aria-label="Test type">
+          <button class="toggle-btn" data-tail="left" title="Left-tailed test (H&#8321;: &mu; &lt; &mu;&#8320;)">
+            <svg viewBox="0 0 26 14"><path d="M1 13 C7 13 9 1 13 1 C17 1 19 13 25 13" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 13 C4 13 6 11 7.5 8 L7.5 13 Z" fill="currentColor"/></svg>
+            Left-tailed
+          </button>
+          <button class="toggle-btn active" data-tail="two" title="Two-tailed test (H&#8321;: &mu; &ne; &mu;&#8320;)">
+            <svg viewBox="0 0 26 14"><path d="M1 13 C7 13 9 1 13 1 C17 1 19 13 25 13" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1 13 C4 13 6 11 7.5 8 L7.5 13 Z" fill="currentColor"/><path d="M25 13 C22 13 20 11 18.5 8 L18.5 13 Z" fill="currentColor"/></svg>
+            Two-tailed
+          </button>
+          <button class="toggle-btn" data-tail="right" title="Right-tailed test (H&#8321;: &mu; &gt; &mu;&#8320;)">
+            <svg viewBox="0 0 26 14"><path d="M1 13 C7 13 9 1 13 1 C17 1 19 13 25 13" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M25 13 C22 13 20 11 18.5 8 L18.5 13 Z" fill="currentColor"/></svg>
+            Right-tailed
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sliders: 2 rows x 2 -->
+    <div class="sliders-grid">
+      <div class="slider-item">
+        <span class="slider-label">Population mean (&mu;)</span>
+        <div class="slider-row">
+          <input type="range" id="muSlider" class="slider-input" min="-5" max="5" step="0.1" value="0">
+          <input type="number" id="muInput" class="num-input" min="-5" max="5" step="0.1" value="0.0">
+        </div>
+      </div>
+      <div class="slider-item">
+        <span class="slider-label">Population standard deviation (&sigma;)</span>
+        <div class="slider-row">
+          <input type="range" id="sigmaSlider" class="slider-input" min="1" max="2" step="0.05" value="1">
+          <input type="number" id="sigmaInput" class="num-input" min="1" max="2" step="0.05" value="1.00">
+        </div>
+      </div>
+      <div class="slider-item">
+        <span class="slider-label">Test point (X&#772;)</span>
+        <div class="slider-row">
+          <input type="range" id="xSlider" class="slider-input" min="-5" max="5" step="0.05" value="1.5">
+          <input type="number" id="xInput" class="num-input" min="-5" max="5" step="0.05" value="1.50">
+        </div>
+      </div>
+      <div class="slider-item">
+        <span class="slider-label">Significance level (&alpha;, %)</span>
+        <div class="slider-row">
+          <input type="range" id="alphaSlider" class="slider-input" min="1" max="50" step="1" value="5">
+          <input type="number" id="alphaInput" class="num-input" min="1" max="50" step="1" value="5">
+        </div>
+      </div>
+    </div>
+
+    <!-- Result boxes -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-title">Hypotheses</div>
+        <div class="stat-cols two">
+          <div class="stat-col">
+            <span class="col-label">H&#8320;</span>
+            <span class="stat-val" id="h0Line">&mu; = 0.0</span>
+          </div>
+          <div class="stat-col">
+            <span class="col-label">H&#8321;</span>
+            <span class="stat-val h1" id="h1Line">&mu; &ne; 0.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-title">Test Statistic</div>
+        <div class="stat-cols">
+          <div class="stat-col">
+            <span class="col-label">
+              <span class="stat-desc">
+                <span>z =</span>
+                <span class="frac"><span class="num">X&#772; &minus; &mu;</span><span class="den">&sigma;</span></span>
+              </span>
+            </span>
+            <span class="stat-val" id="zVal">+1.500</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-title">P-Value</div>
+        <div class="stat-cols">
+          <div class="stat-col">
+            <span class="stat-val" id="pVal">0.1336</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-title" id="ciTitle">95% Confidence Interval</div>
+        <div class="stat-cols two">
+          <div class="stat-col">
+            <span class="col-label">Lower</span>
+            <span class="stat-val" id="ciLower">&minus;0.460</span>
+          </div>
+          <div class="stat-col">
+            <span class="col-label">Upper</span>
+            <span class="stat-val" id="ciUpper">3.460</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decision -->
+    <div class="decision fail" id="decision">
+      <span class="decision-text" id="decisionText">Fail to reject H&#8320;</span>
+      <span class="decision-rule" id="decisionRule">p = 0.1336 &gt; &alpha; = 0.050</span>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Math helpers ----------
+    function erf(x) {
+      const sign = x >= 0 ? 1 : -1;
+      const a = Math.abs(x);
+      const t = 1 / (1 + 0.3275911 * a);
+      const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+      return sign * (1 - poly * Math.exp(-a * a));
+    }
+
+    function Phi(z) {
+      if (z === Infinity) return 1;
+      if (z === -Infinity) return 0;
+      return 0.5 * (1 + erf(z / Math.SQRT2));
+    }
+
+    // Inverse standard normal CDF (Acklam's algorithm)
+    function PhiInv(p) {
+      if (p <= 0) return -Infinity;
+      if (p >= 1) return Infinity;
+      const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
+        1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+      const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
+        6.680131188771972e+01, -1.328068155288572e+01];
+      const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
+        -2.549671010322563e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+      const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00,
+        3.754408661907416e+00];
+      const pLow = 0.02425, pHigh = 1 - pLow;
+      let q, r;
+      if (p < pLow) {
+        q = Math.sqrt(-2 * Math.log(p));
+        return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+          ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+      }
+      if (p <= pHigh) {
+        q = p - 0.5;
+        r = q * q;
+        return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q /
+          (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+      }
+      q = Math.sqrt(-2 * Math.log(1 - p));
+      return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+        ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+    }
+
+    function pdf(x, mu, sigma) {
+      const z = (x - mu) / sigma;
+      return Math.exp(-0.5 * z * z) / (sigma * Math.sqrt(2 * Math.PI));
+    }
+
+    // ---------- State ----------
+    const state = { mu: 0, sigma: 1, x: 1.5, alphaPct: 5, tail: 'two' };
+
+    const X_MIN = -8, X_MAX = 8;
+    const Y_MAX = 0.5; // fixed: tallest curve (σ = 1) peaks at ≈ 0.399, leaving ~0.1 headroom
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const svg = document.getElementById('plotSvg');
+
+    const $ = id => document.getElementById(id);
+    const MINUS = '−';
+
+    function fmt(v, d) {
+      if (v === Infinity) return '∞';
+      if (v === -Infinity) return MINUS + '∞';
+      const s = v.toFixed(d);
+      return (parseFloat(s) < 0 ? MINUS + s.slice(1) : s.replace(/^-/, ''));
+    }
+
+    function fmtSigned(v, d) {
+      const s = fmt(v, d);
+      return (v >= 0 && isFinite(v)) || v === Infinity ? '+' + s : s;
+    }
+
+    function fmtP(p) {
+      return p < 0.0001 ? '< 0.0001' : p.toFixed(4);
+    }
+
+    function el(tag, attrs, text) {
+      const e = document.createElementNS(SVG_NS, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]);
+      if (text !== undefined) e.textContent = text;
+      svg.appendChild(e);
+      return e;
+    }
+
+    // Round up to a "nice" axis ceiling
+    function niceCeil(v) {
+      const exp = Math.pow(10, Math.floor(Math.log10(v)));
+      const f = v / exp;
+      const nice = f <= 1 ? 1 : f <= 1.25 ? 1.25 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+      return nice * exp;
+    }
+
+    // ---------- Computations ----------
+    function compute() {
+      const { mu, sigma, x, alphaPct, tail } = state;
+      const alpha = alphaPct / 100;
+      const z = (x - mu) / sigma;
+
+      let p;
+      if (tail === 'left') p = Phi(z);
+      else if (tail === 'right') p = 1 - Phi(z);
+      else p = 2 * (1 - Phi(Math.abs(z)));
+      p = Math.min(1, Math.max(0, p));
+
+      // Critical z-values and (1 - alpha) confidence bounds around X-bar
+      let lower, upper, critLo = null, critHi = null;
+      if (tail === 'two') {
+        const zc = alpha <= 0 ? Infinity : alpha >= 1 ? 0 : PhiInv(1 - alpha / 2);
+        lower = x - zc * sigma;
+        upper = x + zc * sigma;
+        critLo = mu - zc * sigma;
+        critHi = mu + zc * sigma;
+      } else {
+        const zc = PhiInv(1 - alpha);
+        if (tail === 'left') {
+          lower = -Infinity;
+          upper = x + zc * sigma;
+          critLo = mu - zc * sigma;
+        } else {
+          lower = x - zc * sigma;
+          upper = Infinity;
+          critHi = mu + zc * sigma;
+        }
+      }
+
+      return { alpha, z, p, lower, upper, critLo, critHi, reject: p <= alpha };
+    }
+
+    // ---------- Plot ----------
+    function renderPlot(r) {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      const { mu, sigma, x, tail } = state;
+
+      const W = 620, H = 320;
+      const padL = 70, padR = 24, padT = 22, padB = 52;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      const peak = pdf(mu, mu, sigma);
+      const yCeil = Y_MAX;
+      const xs = v => padL + ((v - X_MIN) / (X_MAX - X_MIN)) * plotW;
+      const ys = v => padT + (1 - v / yCeil) * plotH;
+      const clampX = v => Math.max(X_MIN, Math.min(X_MAX, v));
+
+      // Gridlines + y ticks
+      const nY = 5;
+      for (let i = 0; i <= nY; i++) {
+        const v = (yCeil / nY) * i;
+        const y = ys(v);
+        el('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: i === 0 ? '#cbd5e1' : '#f1f5f9', 'stroke-width': i === 0 ? 1.5 : 1 });
+        el('text', { x: padL - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#000000', 'font-family': 'Roboto, sans-serif' }, v.toFixed(1));
+      }
+
+      // x ticks
+      for (let v = X_MIN; v <= X_MAX; v += 2) {
+        const px = xs(v);
+        el('line', { x1: px, y1: padT, x2: px, y2: padT + plotH, stroke: v === 0 ? '#e2e8f0' : '#f8fafc' });
+        el('line', { x1: px, y1: padT + plotH, x2: px, y2: padT + plotH + 5, stroke: '#cbd5e1', 'stroke-width': 1.5 });
+        el('text', { x: px, y: padT + plotH + 18, 'text-anchor': 'middle', 'font-size': 11, fill: '#000000', 'font-family': 'Roboto, sans-serif' }, v < 0 ? MINUS + Math.abs(v) : String(v));
+      }
+
+      // Axis titles
+      el('text', { x: padL + plotW / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: '#000000' }, 'Outcomes');
+      el('text', { transform: 'rotate(-90)', x: -(padT + plotH / 2), y: 16, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: '#000000' }, 'Probability/Frequency');
+
+      // Area path between a and b
+      function area(a, b, fill) {
+        a = clampX(a); b = clampX(b);
+        if (b - a <= 1e-9) return;
+        const steps = 200;
+        let d = `M ${xs(a)} ${ys(0)}`;
+        for (let i = 0; i <= steps; i++) {
+          const v = a + (b - a) * (i / steps);
+          d += ` L ${xs(v)} ${ys(pdf(v, mu, sigma))}`;
+        }
+        d += ` L ${xs(b)} ${ys(0)} Z`;
+        el('path', { d, fill });
+      }
+
+      // Rejection region (alpha), faint red
+      const rejFill = 'rgba(220, 38, 38, 0.10)';
+      if (r.critLo !== null && isFinite(r.critLo)) area(X_MIN, r.critLo, rejFill);
+      if (r.critHi !== null && isFinite(r.critHi)) area(r.critHi, X_MAX, rejFill);
+
+      // P-value region, shaded from the tail up to the test point
+      const pFill = 'rgba(37, 99, 235, 0.20)';
+      if (tail === 'left') area(X_MIN, x, pFill);
+      else if (tail === 'right') area(x, X_MAX, pFill);
+      else {
+        const dist = Math.abs(x - mu);
+        area(X_MIN, mu - dist, pFill);
+        area(mu + dist, X_MAX, pFill);
+      }
+
+      // PDF curve (yellow)
+      let d = '';
+      const steps = 400;
+      for (let i = 0; i <= steps; i++) {
+        const v = X_MIN + (X_MAX - X_MIN) * (i / steps);
+        d += (i ? ' L ' : 'M ') + xs(v) + ' ' + ys(pdf(v, mu, sigma));
+      }
+      el('path', { d, fill: 'none', stroke: '#2563eb', 'stroke-width': 2.8, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+
+      // Critical value lines
+      [r.critLo, r.critHi].forEach(c => {
+        if (c === null || !isFinite(c) || c < X_MIN || c > X_MAX) return;
+        el('line', { x1: xs(c), y1: padT, x2: xs(c), y2: padT + plotH, stroke: '#dc2626', 'stroke-width': 1.4, 'stroke-dasharray': '4 3', opacity: 0.8 });
+      });
+
+      // Mean line
+      if (mu >= X_MIN && mu <= X_MAX) {
+        el('line', { x1: xs(mu), y1: ys(peak), x2: xs(mu), y2: padT + plotH, stroke: '#94a3b8', 'stroke-width': 1.2, 'stroke-dasharray': '2 3' });
+        el('text', { x: xs(mu), y: padT + plotH - 6, 'text-anchor': 'middle', 'font-size': 12, 'font-style': 'italic', fill: '#000000', 'font-family': 'Roboto, sans-serif', dy: 0 }, 'μ');
+      }
+
+      // Test point marker
+      if (x >= X_MIN && x <= X_MAX) {
+        const px = xs(x), py = ys(pdf(x, mu, sigma));
+        el('line', { x1: px, y1: padT + plotH, x2: px, y2: Math.min(py, padT + plotH - 24), stroke: '#0f172a', 'stroke-width': 1.8 });
+        el('circle', { cx: px, cy: py, r: 4.5, fill: '#0f172a', stroke: '#ffffff', 'stroke-width': 1.5 });
+        el('text', { x: px, y: Math.min(py, padT + plotH - 24) - 8, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: '#000000', 'font-family': 'Roboto, sans-serif' }, 'X̄');
+      }
+    }
+
+    // ---------- Readouts ----------
+    function renderStats(r) {
+      const { mu, x, alphaPct, tail } = state;
+      const m = fmt(mu, 1);
+
+      const ops = { left: ['≥', '<'], right: ['≤', '>'], two: ['=', '≠'] }[tail];
+      $('h0Line').textContent = `μ ${ops[0]} ${m}`;
+      $('h1Line').textContent = `μ ${ops[1]} ${m}`;
+
+      $('zVal').textContent = fmtSigned(r.z, 3);
+
+      $('pVal').textContent = fmtP(r.p);
+
+      const conf = 100 - alphaPct;
+      $('ciTitle').textContent = `${+conf.toFixed(1)}% Confidence Interval`;
+      $('ciLower').textContent = fmt(r.lower, 3);
+      $('ciUpper').textContent = fmt(r.upper, 3);
+
+      const dec = $('decision');
+      dec.classList.toggle('reject', r.reject);
+      dec.classList.toggle('fail', !r.reject);
+      $('decisionText').textContent = r.reject ? 'Reject H₀' : 'Fail to reject H₀';
+      const pStr = r.p < 0.0001 ? 'p < 0.0001' : `p = ${r.p.toFixed(4)}`;
+      $('decisionRule').textContent = `${pStr} ${r.reject ? '≤' : '>'} α = ${r.alpha.toFixed(3)}`;
+    }
+
+    function update() {
+      const r = compute();
+      renderPlot(r);
+      renderStats(r);
+    }
+
+    // ---------- Controls ----------
+    function bind(sliderId, inputId, key, min, max, dec) {
+      const slider = $(sliderId), input = $(inputId);
+      function set(raw, fromInput) {
+        let v = parseFloat(raw);
+        if (isNaN(v)) v = state[key];
+        v = Math.max(min, Math.min(max, v));
+        if (dec === 0) v = Math.round(v);
+        state[key] = v;
+        slider.value = v;
+        if (!fromInput || document.activeElement !== input) input.value = v.toFixed(dec);
+        update();
+      }
+      slider.addEventListener('input', e => set(e.target.value));
+      input.addEventListener('change', e => { set(e.target.value); input.value = state[key].toFixed(dec); });
+    }
+
+    bind('muSlider', 'muInput', 'mu', -5, 5, 1);
+    bind('sigmaSlider', 'sigmaInput', 'sigma', 1, 2, 2);
+    bind('xSlider', 'xInput', 'x', -5, 5, 2);
+    bind('alphaSlider', 'alphaInput', 'alphaPct', 1, 50, 0);
+
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tail = btn.dataset.tail;
+        document.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b === btn));
+        update();
+      });
+    });
+
+    update();
+  </script>
+</body>
+
+</html>
