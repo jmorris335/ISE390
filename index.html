@@ -69,6 +69,22 @@
       max-width: 740px;
     }
 
+    .top-links {
+      text-align: right;
+      margin: -16px 0 16px;
+      font-size: 0.9rem;
+    }
+
+    .top-links a {
+      color: var(--link);
+      text-decoration: none;
+    }
+
+    .top-links a:hover,
+    .top-links a:focus-visible {
+      text-decoration: underline;
+    }
+
     .widgets-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -144,6 +160,10 @@
         concepts interactively.
       </p>
     </header>
+
+    <nav class="top-links" aria-label="Tools">
+      <a href="calculators/distribution_calculator.html">Distribution calculator</a>
+    </nav>
 
     <main class="widgets-grid" id="widgetsGrid">
       <!-- Populated dynamically and automatically updated -->

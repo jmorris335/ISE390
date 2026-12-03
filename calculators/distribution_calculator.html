@@ -7,18 +7,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
   body { margin: 0; font-family: 'Lato', sans-serif; background: #fff; }
-  .calc { box-sizing: border-box; width: 320px; height: 320px; padding: 20px; background: #eee;
+  .calc { box-sizing: border-box; width: 320px; min-height: 320px; padding: 20px; background: #eee;
           display: flex; flex-direction: column; gap: 14px; color: #222; }
   .row { display: flex; gap: 10px; }
   .row > div { flex: 1; min-width: 0; }
-  label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; }
+  label { display: block; font-size: 13px; color: #444; margin-bottom: 4px; }
   select, input { box-sizing: border-box; width: 100%; padding: 6px 8px; font-family: inherit;
-                  font-size: 15px; border: 1px solid #ccc; border-radius: 0; background: #fff; color: #222; }
-  .msg { font-size: 12px; color: #777; min-height: 15px; }
+                  font-size: 15px; border: 1px solid #767676; border-radius: 0; background: #fff; color: #222; }
+  select:focus-visible, input:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 1px; }
+  input[aria-invalid="true"] { border-color: #b00020; }
+  .msg { font-size: 13px; color: #444; min-height: 16px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+             clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 </style>
 </head>
 <body>
-<div class="calc">
+<div class="calc" role="group" aria-labelledby="title" aria-describedby="help">
+  <h1 id="title" class="sr-only">CDF calculator</h1>
+  <p id="help" class="sr-only">Choose a distribution and set its parameters. Enter a probability to get the cumulative value x, or enter x to get the probability that X is less than or equal to x. Results are announced automatically.</p>
   <div>
     <label for="dist">Distribution</label>
     <select id="dist">
@@ -29,14 +35,15 @@
     </select>
   </div>
   <div class="row">
-    <div><label for="prob">Probability P(X &le; x)</label><input id="prob" type="text" inputmode="decimal" autocomplete="off"></div>
-    <div><label for="val">Cumulative value x</label><input id="val" type="text" inputmode="decimal" autocomplete="off"></div>
+    <div><label for="prob">Probability <span aria-hidden="true">P(X &le; x)</span></label><input id="prob" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="msg"></div>
+    <div><label for="val">Cumulative value x</label><input id="val" type="text" autocomplete="off" spellcheck="false" aria-describedby="msg"></div>
   </div>
   <div class="row">
-    <div><label for="a1" id="l1"></label><input id="a1" type="text" inputmode="decimal" autocomplete="off"></div>
-    <div id="w2"><label for="a2" id="l2"></label><input id="a2" type="text" inputmode="decimal" autocomplete="off"></div>
+    <div><label for="a1" id="l1"></label><input id="a1" type="text" autocomplete="off" spellcheck="false" aria-describedby="msg"></div>
+    <div id="w2"><label for="a2" id="l2"></label><input id="a2" type="text" autocomplete="off" spellcheck="false" aria-describedby="msg"></div>
   </div>
   <div class="msg" id="msg"></div>
+  <div class="sr-only" id="live" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 
 <script>
@@ -95,7 +102,7 @@
   // ---- Distributions ----
   var D = {
     binom: {
-      params: [['n (trials)', '10'], ['p (success)', '0.5']],
+      params: [['Trials n', '10'], ['Success probability p', '0.5']],
       ok: function (n, p) { return n >= 1 && Math.floor(n) === n && p >= 0 && p <= 1; },
       bad: 'n must be a whole number ≥ 1 and p between 0 and 1.',
       discrete: true,
@@ -107,7 +114,7 @@
       }
     },
     norm: {
-      params: [['Mean μ', '0'], ['Std. dev. σ', '1']],
+      params: [['Mean μ', '0'], ['Standard deviation σ', '1']],
       ok: function (m, s) { return isFinite(m) && s > 0; },
       bad: 'σ must be greater than 0.',
       cdf: function (x, m, s) {
@@ -148,33 +155,60 @@
 
   // ---- UI ----
   var $ = function (id) { return document.getElementById(id); };
-  var dist = $('dist'), prob = $('prob'), val = $('val'), a1 = $('a1'), a2 = $('a2'), msg = $('msg');
-  var last = 'val';
+  var dist = $('dist'), prob = $('prob'), val = $('val'), a1 = $('a1'), a2 = $('a2'), msg = $('msg'), live = $('live');
+  var last = 'val', timer = null;
 
   function fmt(v) { return String(Number(v.toFixed(4))); }
   function num(s) { s = s.trim(); return s === '' ? NaN : Number(s); }
 
+  // Screen reader announcement, delayed so it is not read on every keystroke
+  function announce(text) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      live.textContent = '';
+      setTimeout(function () { live.textContent = text; }, 50);
+    }, 700);
+  }
+
   function setParams() {
     var ps = D[dist.value].params;
     $('l1').textContent = ps[0][0]; a1.value = ps[0][1];
-    if (ps[1]) { $('w2').style.visibility = 'visible'; $('l2').textContent = ps[1][0]; a2.value = ps[1][1]; }
-    else { $('w2').style.visibility = 'hidden'; a2.value = ''; }
+    // A hidden field must also leave the tab order and the accessibility tree
+    if (ps[1]) { $('w2').style.visibility = 'visible'; a2.disabled = false; $('l2').textContent = ps[1][0]; a2.value = ps[1][1]; }
+    else { $('w2').style.visibility = 'hidden'; a2.disabled = true; a2.value = ''; }
+  }
+
+  function invalid(fields, text) {
+    msg.textContent = text;
+    fields.forEach(function (f) { f.setAttribute('aria-invalid', 'true'); });
+    announce(text);
   }
 
   function update() {
     var d = D[dist.value], a = num(a1.value), b = num(a2.value);
     msg.textContent = '';
-    if (!d.ok(a, b)) { msg.textContent = d.bad; return; }
+    [prob, val, a1, a2].forEach(function (f) { f.removeAttribute('aria-invalid'); });
+    if (!d.ok(a, b)) { invalid(d.params[1] ? [a1, a2] : [a1], d.bad); return; }
     if (last === 'prob') {
       var p = num(prob.value);
-      if (isNaN(p)) { val.value = ''; return; }
+      if (isNaN(p)) {
+        val.value = '';
+        if (prob.value.trim() !== '') invalid([prob], 'Probability must be a number.');
+        return;
+      }
       var okP = d.discrete ? (p >= 0 && p <= 1) : (p > 0 && p < 1);
-      if (!okP) { val.value = ''; msg.textContent = d.discrete ? 'Probability must be between 0 and 1.' : 'Probability must be strictly between 0 and 1.'; return; }
+      if (!okP) { val.value = ''; invalid([prob], d.discrete ? 'Probability must be between 0 and 1.' : 'Probability must be strictly between 0 and 1.'); return; }
       val.value = fmt(quantile(d, p, a, b));
+      announce('Cumulative value x equals ' + val.value);
     } else {
       var x = num(val.value);
-      if (isNaN(x)) { prob.value = ''; return; }
+      if (isNaN(x)) {
+        prob.value = '';
+        if (val.value.trim() !== '') invalid([val], 'Cumulative value must be a number.');
+        return;
+      }
       prob.value = fmt(d.cdf(x, a, b));
+      announce('Probability X less than or equal to ' + val.value + ' equals ' + prob.value);
     }
   }
 
